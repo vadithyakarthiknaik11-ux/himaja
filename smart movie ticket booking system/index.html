@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Movie Ticket Booking System</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #101020;
+            color: white;
+            margin: 0;
+            text-align: center;
+        }
+
+        header {
+            background: #e50914;
+            padding: 20px;
+            font-size: 25px;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 25px auto;
+            background: #202035;
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        label {
+            display: block;
+            text-align: left;
+            margin-top: 15px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .screen {
+            background: white;
+            color: black;
+            padding: 12px;
+            margin: 30px auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px #ffffff88;
+        }
+
+        .seats {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            margin: 20px 0;
+        }
+
+        .seat {
+            background: #555;
+            color: white;
+            padding: 12px 5px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .selected {
+            background: #00a859;
+        }
+
+        .booked {
+            background: #e50914;
+            cursor: not-allowed;
+        }
+
+        .book-btn {
+            width: 100%;
+            background: #e50914;
+            color: white;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        #message {
+            white-space: pre-line;
+            color: #90ffb0;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    🎬 Smart Movie Ticket Booking System
+</header>
+
+<div class="container">
+
+    <h2>Book Your Tickets</h2>
+
+    <label for="name">Customer Name</label>
+    <input type="text" id="name" placeholder="Enter your name">
+
+    <label for="movie">Select Movie</label>
+    <select id="movie">
+        <option value="200">Action Movie - ₹200</option>
+        <option value="250">Adventure Movie - ₹250</option>
+        <option value="300">Sci-Fi Movie - ₹300</option>
+        <option value="150">Comedy Movie - ₹150</option>
+    </select>
+
+    <label for="date">Select Date</label>
+    <input type="date" id="date">
+
+    <label for="time">Select Show Time</label>
+    <select id="time">
+        <option>10:00 AM</option>
+        <option>01:00 PM</option>
+        <option>04:00 PM</option>
+        <option>07:00 PM</option>
+    </select>
+
+    <div class="screen">SCREEN</div>
+
+    <h3>Select Your Seats</h3>
+
+    <div class="seats" id="seats"></div>
+
+    <p>⚪ Available | 🟢 Selected | 🔴 Booked</p>
+
+    <h3>Selected Seats: <span id="count">0</span></h3>
+
+    <h2>Total Price: ₹<span id="total">0</span></h2>
+
+    <button class="book-btn" onclick="bookTicket()">
+        Confirm Booking
+    </button>
+
+    <div id="message" role="status"></div>
+
+</div>
+
+<script>
+    const movie = document.getElementById("movie");
+    const date = document.getElementById("date");
+    const time = document.getElementById("time");
+    const seats = document.getElementById("seats");
+    const message = document.getElementById("message");
+
+    let selectedSeats = [];
+
+    const today = new Date();
+
+    const localDate = new Date(
+        today.getTime() - today.getTimezoneOffset() * 60000
+    ).toISOString().split("T")[0];
+
+    date.min = localDate;
+    date.value = localDate;
+
+    function getKey() {
+        return "booking-" + movie.selectedIndex +
+            "-" + date.value + "-" + time.value;
+    }
+
+    function getBookedSeats() {
+        return JSON.parse(
+            localStorage.getItem(getKey()) || "[]"
+        );
+    }
+
+    function updateTotal() {
+        document.getElementById("count").textContent =
+            selectedSeats.length;
+
+        document.getElementById("total").textContent =
+            selectedSeats.length * Number(movie.value);
+    }
+
+    function renderSeats() {
+        seats.innerHTML = "";
+
+        const booked = getBookedSeats();
+
+        for (let i = 1; i <= 36; i++) {
+            const button = document.createElement("button");
+
+            button.textContent = "S" + i;
+            button.className = "seat";
+
+            if (booked.includes(i)) {
+                button.classList.add("booked");
+                button.disabled = true;
+            }
+
+            if (selectedSeats.includes(i)) {
+                button.classList.add("selected");
+            }
+
+            button.onclick = function() {
+                if (selectedSeats.includes(i)) {
+                    selectedSeats = selectedSeats.filter(
+                        s => s !== i
+                    );
+                } else {
+                    selectedSeats.push(i);
+                }
+
+                message.textContent = "";
+                renderSeats();
+                updateTotal();
+            };
+
+            seats.appendChild(button);
+        }
+    }
+
+    function resetSeats() {
+        selectedSeats = [];
+        message.textContent = "";
+        renderSeats();
+        updateTotal();
+    }
+
+    function bookTicket() {
+        const name = document.getElementById("name").value.trim();
+
+        if (!name || !date.value || selectedSeats.length === 0) {
+            alert("Enter your name, date and select seats.");
+            return;
+        }
+
+        if (date.value < date.min) {
+            alert("Please select a valid date.");
+            return;
+        }
+
+        const booked = getBookedSeats();
+
+        if (selectedSeats.some(s => booked.includes(s))) {
+            alert("Seat already booked.");
+            resetSeats();
+            return;
+        }
+
+        const total = selectedSeats.length * Number(movie.value);
+
+        const seatNumbers = selectedSeats
+            .map(s => "S" + s).join(", ");
+
+        localStorage.setItem(
+            getKey(),
+            JSON.stringify([...booked, ...selectedSeats])
+        );
+
+        const ticket =
+            "BOOKING SUCCESSFUL!\n\n" +
+            "Customer: " + name + "\n" +
+            "Movie: " + movie.options[movie.selectedIndex].text + "\n" +
+            "Date: " + date.value + "\n" +
+            "Show Time: " + time.value + "\n" +
+            "Seats: " + seatNumbers + "\n" +
+            "Total Amount: ₹" + total;
+
+        resetSeats();
+        message.textContent = ticket;
+    }
+
+    movie.onchange = resetSeats;
+    date.onchange = resetSeats;
+    time.onchange = resetSeats;
+
+    resetSeats();
+</script>
+
+</body>
+</html>
+<link rel="stylesheet" href="style.css">
+<head>
+    <title>Smart Movie Ticket Booking System</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<script src="script.js"></script>
+<link rel="stylesheet" href="style.css">
+<script src="script.js"></script>
+<div class="movies">
+
+    <div class="movie-card">
+        <img src="images/rrr.jpg" alt="RRR">
+        <h2>RRR</h2>
+        <button>Book Tickets</button>
+    </div>
+
+    <div class="movie-card">
+        <img src="images/salaar.jpg" alt="Salaar">
+        <h2>Salaar</h2>
+        <button>Book Tickets</button>
+    </div>
+
+    <div class="movie-card">
+        <img src="images/pushpa.jpg" alt="Pushpa">
+        <h2>Pushpa</h2>
+        <button>Book Tickets</button>
+    </div>
+
+</div>
